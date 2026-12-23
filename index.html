@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radiotherapy Flashcards — 2027</title>
+  <style>
+    :root {
+      --bg: #eef1f5;
+      --surface: #ffffff;
+      --surface-2: #f6f8fb;
+      --ink: #1e293b;
+      --muted: #5b6b82;
+      --primary: #2f4f75;
+      --primary-2: #3f6694;
+      --accent: #9e6b3b;
+      --ok: #2e7d5b;
+      --bad: #b44343;
+      --border: #d7e0ea;
+      --shadow: 0 12px 30px rgba(30, 41, 59, 0.08);
+      --exam-font: "Times New Roman", Georgia, "Liberation Serif", serif;
+      --ui-font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--ui-font);
+      background: radial-gradient(circle at top right, #e5ecf4, var(--bg) 55%, #e3e8ef);
+      color: var(--ink);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 24px 18px 56px;
+      position: relative;
+      z-index: 2;
+    }
+
+    header.topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .brand strong { font-size: 1.05rem; color: var(--primary); }
+    .brand span { font-size: 0.82rem; color: var(--muted); }
+
+    .top-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    button {
+      font-family: inherit;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.16s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    button:hover { transform: translateY(-2px); border-color: var(--primary-2); }
+    button:active { transform: translateY(0) scale(0.98); }
+
+    button.primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    button.primary:hover { background: var(--primary-2); }
+
+    button.challenge-btn {
+      background: linear-gradient(135deg, #2f4f75, #6d4c3d);
+      color: #fff;
+      border: none;
+    }
+
+    button.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+    button.bad { background: var(--bad); color: #fff; border-color: var(--bad); }
+
+    .screen {
+      display: none;
+      animation: fadeSlide 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .screen.active { display: block; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(14px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+      margin-top: 10px;
+    }
+
+    .mode-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+    .mode-card::after {
+      content: "";
+      position: absolute;
+      inset-inline-start: 0;
+      top: 0;
+      bottom: 0;
+      width: 6px;
+      background: var(--primary);
+    }
+    .mode-card.challenge::after { background: var(--accent); }
+    .mode-card h2 { margin: 0; font-size: 1.35rem; color: var(--primary); }
+    .mode-card.challenge h2 { color: #7c4f27; }
+    .mode-card p { margin: 0; color: var(--muted); line-height: 1.6; font-size: 0.95rem; }
+
+    .lectures-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+    }
+    .lecture-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      text-align: right;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .lecture-tile .num { font-size: 0.8rem; color: var(--accent); font-weight: 700; }
+    .lecture-tile .title { font-size: 1rem; font-weight: 700; color: var(--ink); }
+    .lecture-tile .meta { font-size: 0.82rem; color: var(--muted); }
+
+    .challenge-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .timer-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 12px 16px;
+      border-radius: 16px;
+      margin-bottom: 18px;
+    }
+    .timer-bar button.active-timer {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .hud {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px;
+    }
+    .badge {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+    .badge.streak { background: #fdf3e7; border-color: #e6c69f; color: #7c4f27; }
+    .badge.warn { background: #fdecec; border-color: #e6b0b0; color: var(--bad); animation: pulseWarn 0.6s infinite alternate; }
+
+    @keyframes pulseWarn {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    .progress-wrap {
+      height: 9px;
+      background: #dce4ee;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transition: width 0.35s ease;
+    }
+
+    .card-stage {
+      perspective: 1400px;
+      margin-bottom: 18px;
+    }
+    .flashcard {
+      width: 100%;
+      min-height: 360px;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .flashcard.flipped { transform: rotateY(180deg); }
+
+    .face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 26px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+    }
+    .face.back {
+      transform: rotateY(180deg);
+      background: #fcfdfd;
+    }
+
+    .exam-text {
+      font-family: var(--exam-font);
+      direction: ltr;
+      text-align: left;
+      font-size: 1.16rem;
+      line-height: 1.65;
+      color: #16202c;
+      white-space: pre-line;
+    }
+
+    .card-tag {
+      font-family: var(--ui-font);
+      direction: rtl;
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .mistakes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .mistake-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .mistake-item .q { font-family: var(--exam-font); direction: ltr; text-align: left; font-weight: 700; margin-bottom: 8px; }
+    .mistake-item .a { font-family: var(--exam-font); direction: ltr; text-align: left; color: #334155; white-space: pre-line; }
+
+    #confetti-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      overflow: hidden;
+    }
+    .confetti-piece {
+      position: absolute;
+      top: -18px;
+      width: 10px;
+      height: 16px;
+      border-radius: 2px;
+      animation: fallConfetti var(--dur, 1.4s) ease-out forwards;
+    }
+    @keyframes fallConfetti {
+      0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+      100% { transform: translate3d(var(--dx, 0px), 95vh, 0) rotate(var(--rot, 540deg)); opacity: 0; }
+    }
+
+    .challenge-aura .flashcard .face {
+      border-color: #c89d6c;
+      box-shadow: 0 16px 38px rgba(158, 107, 59, 0.18);
+    }
+
+    @media print {
+      body { background: #fff; }
+      header.topbar, .top-actions, .no-print { display: none !important; }
+      .app { max-width: 100%; padding: 0; }
+      .mistake-item { break-inside: avoid; box-shadow: none; border: 1px solid #94a3b8; }
+    }
+  </style>
+</head>
+<body>
+  <div id="confetti-layer"></div>
+
+  <div class="app" id="app-root">
+    <header class="topbar">
+      <div class="brand">
+        <strong>Radiotherapy Short-Answer Flashcards</strong>
+        <span>الفيزياء الطبية — الحلول النموذجية (64 سؤالاً)</span>
+      </div>
+      <div class="top-actions">
+        <button onclick="navTo('home')">الرئيسية</button>
+        <button onclick="openMistakes()">بنك أخطائي (<span id="mistakes-count">0</span>)</button>
+        <button onclick="toggleSound()" id="sound-btn">الصوت: مفعّل</button>
+      </div>
+    </header>
+
+    <!-- الواجهة الأولى -->
+    <section id="screen-home" class="screen active">
+      <div class="home-grid">
+        <div class="mode-card">
+          <h2>حسب التسلسل</h2>
+          <p>تصفح المحاضرات من 1 إلى 8 مرتبة، وعند فتح أي محاضرة تُخلط بطاقاتها الـ 8 عشوائياً في كل مرة.</p>
+          <button class="primary" onclick="playClick(); navTo('lectures')">دخول المحاضرات</button>
+        </div>
+
+        <div class="mode-card challenge">
+          <h2>تحدى نفسك</h2>
+          <p>اختبار عشوائي مكثف (أول 4 محاضرات، آخر 4 محاضرات، أو شامل) مع عدّاد سلسلة، مؤقت اختياري، وتأثيرات أقوى.</p>
+          <button class="challenge-btn" onclick="playClick(); navTo('challenge')">بدء التحدي</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- قائمة المحاضرات -->
+    <section id="screen-lectures" class="screen">
+      <h2 style="margin-top:0;">اختر المحاضرة</h2>
+      <div class="lectures-grid" id="lectures-grid"></div>
+    </section>
+
+    <!-- خيارات تحدى نفسك -->
+    <section id="screen-challenge" class="screen">
+      <h2 style="margin-top:0;">تحدى نفسك — اختر النطاق والمؤقت</h2>
+
+      <div class="timer-bar">
+        <strong>المؤقت لكل سؤال:</strong>
+        <button class="active-timer" data-sec="0" onclick="selectTimer(this, 0)">بدون وقت</button>
+        <button data-sec="120" onclick="selectTimer(this, 120)">دقيقتان (2:00)</button>
+        <button data-sec="180" onclick="selectTimer(this, 180)">3 دقائق (3:00)</button>
+      </div>
+
+      <div class="challenge-options">
+        <div class="mode-card challenge">
+          <h2>أول 4 محاضرات</h2>
+          <p>32 سؤالاً عشوائياً من المحاضرات 1 إلى 4.</p>
+          <button class="challenge-btn" onclick="startSession([1,2,3,4], 'تحدي أول 4 محاضرات', true)">انطلق</button>
+        </div>
+        <div class="mode-card challenge">
+          <h2>آخر 4 محاضرات</h2>
+          <p>32 سؤالاً عشوائياً من المحاضرات 5 إلى 8.</p>
+          <button class="challenge-btn" onclick="startSession([5,6,7,8], 'تحدي آخر 4 محاضرات', true)">انطلق</button>
+        </div>
+        <div class="mode-card">
+          <h2>التحدي الشامل</h2>
+          <p>64 سؤالاً عشوائياً من كامل المنهج.</p>
+          <button class="primary" onclick="startSession([1,2,3,4,5,6,7,8], 'التحدي الشامل', true)">انطلق</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- شاشة البطاقات -->
+    <section id="screen-quiz" class="screen">
+      <div class="hud">
+        <span class="badge" id="session-title">جلسة</span>
+        <span class="badge" id="card-counter">1 / 8</span>
+        <span class="badge streak" id="streak-badge">سلسلة: 0</span>
+        <span class="badge" id="timer-badge" style="display:none;">02:00</span>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <div class="card-stage">
+        <div class="flashcard" id="flashcard" onclick="flipCard()">
+          <div class="face front">
+            <div>
+              <div class="card-tag">
+                <span id="front-lec">Lecture 1</span>
+                <span id="front-ref">PDF p. 1</span>
+              </div>
+              <div class="exam-text" id="front-q"></div>
+            </div>
+            <div style="text-align:center; color:var(--muted); font-size:0.86rem;">اضغط على البطاقة لإظهار الحل النموذجي</div>
+          </div>
+
+          <div class="face back">
+            <div>
+              <div class="card-tag">
+                <span>الحل النموذجي (لجنة التصحيح)</span>
+                <span id="back-qid">Q404</span>
+              </div>
+              <div class="exam-text" id="back-a"></div>
+            </div>
+            <div style="text-align:center; color:var(--muted); font-size:0.86rem;">قيّم إجابتك بالأسفل</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button onclick="flipCard()">قلب البطاقة</button>
+        <button class="ok" onclick="markAnswer(true)">صح ✓</button>
+        <button class="bad" onclick="markAnswer(false)">خطأ ✕</button>
+      </div>
+    </section>
+
+    <!-- بنك الأخطاء -->
+    <section id="screen-mistakes" class="screen">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <h2 style="margin:0;">بنك الأخطاء</h2>
+        <div class="top-actions no-print">
+          <button class="primary" onclick="practiceMistakes()">اختبرني بأخطائي</button>
+          <button onclick="window.print()">تصدير الأخطاء PDF</button>
+          <button onclick="clearMistakes()">تفريغ البنك</button>
+        </div>
+      </div>
+      <div class="mistakes-list" id="mistakes-list"></div>
+    </section>
+  </div>
+
+  <script>
+    const LECTURES = [
+      { id: 1, name: "Introduction to Radiation Therapy", page: 1 },
+      { id: 2, name: "Radiation Biology", page: 2 },
+      { id: 3, name: "Exposure and Absorbed Dose", page: 3 },
+      { id: 4, name: "Radiation Interactions with Human Cells", page: 4 },
+      { id: 5, name: "Free Radicals and Cancer", page: 5 },
+      { id: 6, name: "Principles of Radiation Therapy", page: 6 },
+      { id: 7, name: "Radiation Sources and Treatment Machines", page: 7 },
+      { id: 8, name: "Radiotherapy Simulation and Treatment Planning", page: 8 }
+    ];
+
+    const QUESTIONS = [
+      // Lecture 1
+      { lec: 1, id: "Q404", ref: "PDF pp. 21-22 (p.1)", q: "Q404. Identify three pieces of information acquired or documented at CT simulation that support reproducible treatment.", a: "1. Patient position and orientation.\n2. Immobilization device and indexing.\n3. CT scan extent and anatomical data used for treatment planning." },
+      { lec: 1, id: "Q422", ref: "PDF pp. 36-38 (p.1)", q: "Q422. Explain the difference between detecting a deviation and preventing its recurrence within a radiotherapy quality-management process.", a: "Detection identifies a deviation through a check or measurement. Preventing recurrence requires investigation of its causes, corrective action and verification that the action is effective." },
+      { lec: 1, id: "Q430", ref: "PDF pp. 17-19 (p.1)", q: "Q430. Compare the location of the radiation source and the determinant of dose localization in EBRT, brachytherapy and systemic radionuclide therapy.", a: "EBRT: An external source delivers directed and shaped beams.\nBrachytherapy: The source is within or near the target, with rapid dose fall-off.\nSystemic radionuclide therapy: The administered radionuclide localizes according to biological uptake and distribution." },
+      { lec: 1, id: "Q442", ref: "PDF pp. 36-37 (p.1)", q: "Q442. Distinguish acceptance testing, commissioning, routine QA and patient-specific QA in one sentence each.", a: "Acceptance: verifies equipment specifications.\nCommissioning: characterizes the system for clinical use.\nRoutine QA: checks that performance remains within tolerance.\nPatient-specific QA: verifies delivery of the individual treatment plan." },
+      { lec: 1, id: "Q447", ref: "PDF pp. 4-7 (p.1)", q: "Q447. Distinguish electromagnetic radiation from particulate radiation and give one radiotherapy example of each.", a: "Electromagnetic radiation consists of photons, such as therapeutic X-rays or gamma rays.\nParticulate radiation consists of particles, such as therapeutic electrons or protons." },
+      { lec: 1, id: "Q450", ref: "PDF pp. 30-34 (p.1)", q: "Q450. Explain why geometric accuracy and beam-shaping accuracy are complementary requirements rather than interchangeable ones.", a: "Geometric accuracy ensures correct patient and target positioning. Beam-shaping accuracy ensures that the field and fluence match the plan. An error in either can cause an incorrect spatial dose distribution." },
+      { lec: 1, id: "Q457", ref: "PDF pp. 23-26 (p.1)", q: "Q457. A visible lesion abuts an organ at risk. Identify the different purposes of a disease-extent contour, a geometric planning margin and an OAR contour.", a: "GTV defines visible disease; CTV includes the clinical extent and possible microscopic spread. The PTV accounts for geometric uncertainties. The OAR contour identifies normal tissue for dose evaluation and protection." },
+      { lec: 1, id: "Q463", ref: "PDF pp. 30-33 (p.1)", q: "Q463. Differentiate beam modulation from image guidance using one example of each.", a: "Beam modulation changes beam fluence to shape the dose, as in IMRT or VMAT. IGRT verifies patient position and anatomy using imaging, for example CBCT." },
+
+      // Lecture 2
+      { lec: 2, id: "Q407", ref: "PDF pp. 19-21 (p.2)", q: "Q407. Interpret the linear and quadratic components of the LQ model without treating them as literal counts of DNA breaks.", a: "SF = exp[-(αD + βD²)]. The linear term αD is proportional to dose; the quadratic term βD² increases with the square of dose. Both are model components of cell killing, not direct counts of DNA breaks." },
+      { lec: 2, id: "Q413", ref: "PDF pp. 17-18 (p.2)", q: "Q413. Why is a control plating efficiency needed in a clonogenic survival experiment?", a: "Not every unirradiated cell forms a colony. Control plating efficiency corrects for this baseline loss. SF = colonies after irradiation / (cells plated × control plating efficiency)." },
+      { lec: 2, id: "Q418", ref: "PDF pp. 9-10 (p.2)", q: "Q418. Describe isolated base damage, a single-strand break and a double-strand break.", a: "Base damage: chemical alteration of a DNA base.\nSingle-strand break (SSB): break in one DNA strand.\nDouble-strand break (DSB): breaks in both DNA strands." },
+      { lec: 2, id: "Q419", ref: "PDF pp. 7-8 (p.2)", q: "Q419. Contrast radical generation with chemical fixation of injury and explain why they are not the same process.", a: "Water radiolysis produces reactive species such as hydroxyl radicals (OH). Oxygen fixation occurs when oxygen reacts with radiation-induced DNA radicals and converts some damage into less reversible lesions." },
+      { lec: 2, id: "Q423", ref: "PDF pp. 11-12 (p.2)", q: "Q423. Explain why HR availability is influenced by the cell cycle.", a: "Homologous recombination (HR) requires an intact homologous DNA template. It is most available during S and G2 phases, when sister chromatids are available for repair." },
+      { lec: 2, id: "Q438", ref: "PDF pp. 22-25 (p.2)", q: "Q438. Under the idealized LQ model, explain why increasing the number of equal fractions at fixed total dose can change cell survival even when proliferation is ignored.", a: "With complete repair between fractions, -ln(SF) = αD + βD²/n. At a fixed total dose D, increasing the number of fractions n reduces the quadratic term while the linear term remains constant. Survival therefore increases for positive β." },
+      { lec: 2, id: "Q452", ref: "PDF pp. 24-30 (p.2)", q: "Q452. List three assumptions or limitations that must accompany a simple comparison based on BED or EQD2.", a: "1. The α/β ratio must correspond to the tissue and endpoint.\n2. The standard equation assumes complete repair between fractions.\n3. It does not explicitly account for repopulation or overall treatment time. Equal BED does not necessarily mean clinical equivalence." },
+      { lec: 2, id: "Q456", ref: "PDF pp. 18-21 (p.2)", q: "Q456. Explain the difference between a survival fraction plotted on a logarithmic axis and absorbed dose plotted on a linear axis.", a: "Absorbed dose (Gy) is plotted on the linear X-axis. Surviving fraction is plotted on a logarithmic Y-axis to display large changes in survival and make the shape of the survival curve easier to interpret." },
+
+      // Lecture 3
+      { lec: 3, id: "Q410", ref: "PDF pp. 15-16 (p.3)", q: "Q410. Explain why two materials receiving the same photon exposure in air need not receive the same absorbed dose.", a: "Exposure is charge per unit mass of air, while absorbed dose is energy imparted per unit mass of a material. The relationship depends on photon energy, absorber composition and geometry." },
+      { lec: 3, id: "Q415", ref: "PDF pp. 27-28 (p.3)", q: "Q415. Explain why a reference dosimetry result should state its beam quality, reference geometry, calibration and corrections.", a: "Beam quality and geometry define the measurement conditions. The calibration coefficient relates detector response to the reference quantity. Correction factors account for effects such as temperature, pressure, polarity and recombination. These are necessary for accurate, reproducible dosimetry." },
+      { lec: 3, id: "Q431", ref: "PDF pp. 17-22 (p.3)", q: "Q431. Explain the relationship between kerma and collision kerma, and identify a condition favoring agreement with dose.", a: "Kerma is the initial kinetic energy transferred to charged particles per unit mass. K = Kcol + Krad. Collision kerma excludes energy lost by radiative processes. Under charged-particle equilibrium (CPE) and suitable conditions, absorbed dose equals collision kerma." },
+      { lec: 3, id: "Q439", ref: "PDF pp. 19-22 (p.3)", q: "Q439. Explain why establishing CPE permits a connection between dose and collision kerma without rendering their physical definitions identical.", a: "Under CPE, charged-particle energy entering a volume balances that leaving it statistically. This allows D ≈ Kcol under suitable assumptions. Kerma describes energy transfer, while absorbed dose describes energy imparted to matter." },
+      { lec: 3, id: "Q444", ref: "PDF p. 25 (p.3)", q: "Q444. Compare a useful application or property of a chamber, an integrating OSL/TLD dosimeter and a semiconductor detector.", a: "Ionization chamber: reference dosimetry.\nOSL/TLD: integrates dose over an exposure period.\nSemiconductor detector: high spatial resolution, with response characteristics that must be considered." },
+      { lec: 3, id: "Q453", ref: "PDF pp. 25-27 (p.3)", q: "Q453. Distinguish a detector's raw signal, calibration coefficient and correction factor.", a: "Raw signal: the instrument reading, such as collected charge.\nCalibration coefficient: relates the reading to a reference quantity.\nCorrection factor: accounts for differences from the specified measurement conditions." },
+      { lec: 3, id: "Q459", ref: "PDF pp. 4-7 (p.3)", q: "Q459. Explain how a photon can create an ionization-chamber signal despite being electrically uncharged.", a: "A photon transfers energy to a secondary charged particle, which ionizes the chamber gas. The applied electric field collects the charges and produces a measurable signal." },
+      { lec: 3, id: "Q460", ref: "PDF pp. 8,13 (p.3)", q: "Q460. Write the equations and SI units for exposure and absorbed dose, identifying the measured numerator in each.", a: "Exposure: X = dQ/dm (C/kg); dQ is the absolute charge of ions of one sign produced in air; dm is the mass of air.\nAbsorbed dose: D = de/dm (Gy = J/kg); de is the mean energy imparted to matter; dm is the mass of that matter." },
+
+      // Lecture 4
+      { lec: 4, id: "Q408", ref: "PDF pp. 3-4 (p.4)", q: "Q408. Name three subcellular structures that can be affected by radiation and state one function of each.", a: "Nucleus: contains DNA.\nMitochondria: produce ATP and regulate cellular stress.\nCell membrane: controls transport of substances and cell signaling." },
+      { lec: 4, id: "Q425", ref: "PDF pp. 15-17 (p.4)", q: "Q425. Explain the distinction between an initial DNA lesion, delayed genomic instability and a clinical cancer outcome.", a: "A DNA lesion is an initial defect in DNA. Genomic instability is an increased tendency to develop genetic changes in later generations of surviving cells. Neither alone proves that a cell will become cancerous." },
+      { lec: 4, id: "Q428", ref: "PDF pp. 13-15 (p.4)", q: "Q428. Propose two controls needed to study responses in cells not directly irradiated and explain why a stress marker alone cannot establish cancer.", a: "1. Shield the non-irradiated cells and verify that direct exposure is excluded.\n2. Use a comparable non-irradiated control culture.\nA stress marker shows a cellular response; it does not establish malignant transformation." },
+      { lec: 4, id: "Q432", ref: "PDF p. 6 (p.4)", q: "Q432. Describe the simplified mitochondrial apoptosis sequence from pro-death activation to cellular dismantling.", a: "Cellular stress activates BAX/BAK, causing cytochrome c release from mitochondria. This activates caspases, which carry out controlled cellular dismantling during apoptosis." },
+      { lec: 4, id: "Q434", ref: "PDF pp. 10-12 (p.4)", q: "Q434. Distinguish ATM-associated signaling from ATR-associated signaling and explain their common purpose.", a: "ATM is commonly activated by DNA double-strand breaks; ATR responds mainly to replication stress. Both coordinate cell-cycle checkpoints and the DNA damage response." },
+      { lec: 4, id: "Q436", ref: "PDF pp. 9-12 (p.4)", q: "Q436. Identify two checkpoint locations and describe what damage-related delay at each accomplishes.", a: "G1/S checkpoint: delays DNA replication to allow damage assessment and repair.\nG2/M checkpoint: delays cell division when DNA damage remains.\nThe intra-S checkpoint also monitors DNA copying." },
+      { lec: 4, id: "Q437", ref: "PDF pp. 5-7 (p.4)", q: "Q437. Explain how oxidative injury to mitochondrial DNA and membrane lipids can influence different aspects of cell function.", a: "Mitochondrial DNA damage may affect ATP production and cellular stress signaling. Lipid peroxidation in the cell membrane may alter membrane permeability and receptor signaling." },
+      { lec: 4, id: "Q451", ref: "PDF pp. 13-14 (p.4)", q: "Q451. Describe three intercellular routes that may contribute to radiation-associated bystander signaling.", a: "1. Gap junctions connecting neighboring cells.\n2. Soluble signals released into the surrounding fluid.\n3. Extracellular vesicles carrying signals between cells." },
+
+      // Lecture 5
+      { lec: 5, id: "Q402", ref: "PDF pp. 9-10 (p.5)", q: "Q402. Explain how oxygen supply and oxygen consumption together determine the likelihood of a hypoxic tumor region.", a: "Hypoxia occurs when oxygen delivery through the blood supply is insufficient to meet cellular oxygen demand. Abnormal tumor perfusion and high oxygen consumption can produce hypoxic regions." },
+      { lec: 5, id: "Q406", ref: "PDF pp. 6-7 (p.5)", q: "Q406. Explain how sustained proliferative signaling and resistance to cell death can have complementary effects on a tumor population.", a: "Sustained proliferative signaling increases cell growth and division. Resistance to cell death reduces loss of cells. Together they support expansion and survival of the tumor population." },
+      { lec: 5, id: "Q412", ref: "PDF pp. 10-12 (p.5)", q: "Q412. State why OER alone cannot predict a tumor's complete dose-response curve.", a: "OER = dose under hypoxia / dose under oxygenation for the same biological endpoint. Tumor response also depends on DNA damage and repair, radiation quality, cell state, heterogeneity and fractionation." },
+      { lec: 5, id: "Q414", ref: "PDF pp. 8-12 (p.5)", q: "Q414. Explain why the biological characteristics of a pretreatment tumor biopsy may not describe all surviving cells after treatment.", a: "Tumor subclones and regions differ in genetic alterations, oxygenation and other microenvironmental factors. Treatment may select surviving resistant cells, so one pretreatment biopsy may not represent the surviving population." },
+      { lec: 5, id: "Q433", ref: "PDF p. 5 (p.5)", q: "Q433. Explain initiation, clonal expansion and progression in the multistep model of carcinogenesis.", a: "Initiation: a heritable cellular alteration.\nClonal expansion: proliferation of altered cells with a selective advantage.\nProgression: accumulation of further changes favoring malignant behavior." },
+      { lec: 5, id: "Q443", ref: "PDF p. 7 (p.5)", q: "Q443. Select three cancer hallmarks and explain how each may benefit a tumor population.", a: "1. Sustained proliferative signaling increases cell division.\n2. Resistance to cell death supports cell survival.\n3. Angiogenesis provides blood supply to support tumor growth." },
+      { lec: 5, id: "Q455", ref: "PDF pp. 3-4 (p.5)", q: "Q455. Distinguish a free radical from the broader class of ROS, using hydroxyl radical and hydrogen peroxide as examples.", a: "A free radical contains an unpaired electron. The hydroxyl radical (OH) is a free radical and a reactive oxygen species (ROS). Hydrogen peroxide (H₂O₂) is a ROS but not a free radical." },
+      { lec: 5, id: "Q461", ref: "PDF p. 6 (p.5)", q: "Q461. Explain the functional difference between an activated oncogene, a lost tumor suppressor and a defective DNA-repair gene.", a: "Activated oncogene: increases growth signaling.\nLoss of a tumor suppressor: removes growth restraints.\nDefective DNA-repair gene: impairs repair and increases genomic instability." },
+
+      // Lecture 6
+      { lec: 6, id: "Q401", ref: "PDF pp. 15-17 (p.6)", q: "Q401. Why is dose-volume evaluation performed on specified structures rather than relying only on an overall patient mean dose?", a: "Target coverage and normal-tissue dose must be evaluated for each structure. An overall mean dose may conceal a target cold spot or a high dose to an OAR. Structure-specific DVHs are therefore used with spatial dose review." },
+      { lec: 6, id: "Q405", ref: "PDF p. 14 (p.6)", q: "Q405. Explain the distinct purpose of GTV, CTV, ITV and PTV.", a: "GTV: gross demonstrable disease.\nCTV: clinical extent including possible microscopic spread.\nITV: accounts for relevant internal motion.\nPTV: accounts for setup and other geometric uncertainties." },
+      { lec: 6, id: "Q417", ref: "PDF pp. 5-6 (p.6)", q: "Q417. Explain why increasing prescription dose cannot be treated as the sole method of improving the therapeutic ratio.", a: "Increasing tumor dose may increase TCP but also NTCP. Improving conformity, target coverage and OAR sparing can improve the therapeutic ratio without increasing the prescription dose alone." },
+      { lec: 6, id: "Q420", ref: "PDF pp. 17-18 (p.6)", q: "Q420. Compare 3DCRT, IMRT and VMAT in terms of fluence shaping and treatment geometry.", a: "3DCRT: mainly static conformal fields.\nIMRT: variable beam fluence using MLC motion or segments.\nVMAT: modulation of the beam during gantry rotation." },
+      { lec: 6, id: "Q424", ref: "PDF pp. 19-20 (p.6)", q: "Q424. Identify three independent categories of error that cannot be excluded by a satisfactory machine-output check alone.", a: "1. Incorrect patient identification or prescription.\n2. Errors in target delineation or treatment planning.\n3. Errors in patient setup or internal anatomy.\nCorrect output alone does not rule out these errors." },
+      { lec: 6, id: "Q426", ref: "PDF pp. 8-10 (p.6)", q: "Q426. Distinguish TCP and NTCP and identify two factors that influence each.", a: "TCP: probability of local tumor control; influenced by tumor burden and dose distribution.\nNTCP: probability of a specified normal-tissue complication; influenced by irradiated organ volume and dose distribution." },
+      { lec: 6, id: "Q440", ref: "PDF pp. 19-20 (p.6)", q: "Q440. A setup deviation was corrected using approved image guidance. Explain two reasons that a separate independent review of the treatment record may remain necessary.", a: "An independent record review checks the correct patient and approved prescription or plan. It also verifies that recorded fractions and delivery parameters match the prescribed treatment. IGRT verifies geometry, not all treatment records." },
+      { lec: 6, id: "Q462", ref: "PDF p. 3 (p.6)", q: "Q462. Define curative, adjuvant and palliative treatment intent.", a: "Curative: aims to eradicate disease.\nAdjuvant: reduces recurrence risk after another treatment.\nPalliative: relieves symptoms such as pain or bleeding." },
+
+      // Lecture 7
+      { lec: 7, id: "Q403", ref: "PDF pp. 16-19 (p.7)", q: "Q403. Explain why beam-off access control, machine-output monitoring and geometric QA cannot substitute for one another.", a: "Access control prevents irradiation under unsafe room-access conditions. Output monitoring checks beam output and termination. Geometric QA verifies treatment geometry and isocenter accuracy. Each checks a different aspect of safety and accuracy." },
+      { lec: 7, id: "Q409", ref: "PDF pp. 15-16 (p.7)", q: "Q409. Differentiate the functions of jaws, MLC and transmission monitor chamber.", a: "Jaws: define rectangular field boundaries.\nMLC: shapes irregular fields and modulates fluence.\nTransmission monitor chamber: monitors beam output, supports termination and monitors beam symmetry." },
+      { lec: 7, id: "Q411", ref: "PDF pp. 9-12 (p.7)", q: "Q411. Describe the roles of the electron gun, RF source, waveguide and photon target.", a: "Electron gun: produces and injects electrons.\nRF source: supplies microwave energy.\nWaveguide: accelerates electrons.\nPhoton target: converts electron kinetic energy into bremsstrahlung photons." },
+      { lec: 7, id: "Q421", ref: "PDF pp. 18-20 (p.7)", q: "Q421. Explain why particle therapy range uncertainty must be considered despite the physical advantage of a Bragg peak.", a: "Particle range depends on beam energy and the material along the beam path. Range uncertainty can shift the Bragg peak, reducing target coverage or increasing dose to nearby OARs." },
+      { lec: 7, id: "Q445", ref: "PDF pp. 5-6 (p.7)", q: "Q445. Explain the relationship between radioactive decay constant, number of unstable nuclei and activity.", a: "A = λN, where A is activity (Bq), λ is the decay constant and N is the number of unstable nuclei. As the number of nuclei decreases through radioactive decay, activity also decreases." },
+      { lec: 7, id: "Q446", ref: "PDF pp. 13-14 (p.7)", q: "Q446. Distinguish the purpose of a photon flattening filter from an electron scattering foil or scanning system.", a: "A photon flattening filter compensates for the forward-peaked fluence to produce a relatively flat reference profile. An electron scattering foil or scanning system broadens the electron beam." },
+      { lec: 7, id: "Q449", ref: "PDF p. 3 (p.7)", q: "Q449. Compare spontaneous radioactive sources with electrically generated therapeutic beams.", a: "A radioactive source emits radiation spontaneously and continues to decay when the unit is off. An X-ray tube or LINAC requires electrical energy to generate the therapeutic radiation." },
+      { lec: 7, id: "Q464", ref: "PDF pp. 5-8 (p.7)", q: "Q464. Explain why treatment time on a radioactive-source unit may increase over its source lifetime.", a: "A(t) = A₀ × 2^(-t/T½). The dose rate decreases approximately with source activity for unchanged geometry. Therefore, the same prescribed dose requires a longer treatment time." },
+
+      // Lecture 8
+      { lec: 8, id: "Q416", ref: "PDF pp. 5-8 (p.8)", q: "Q416. Describe why a CT density override may be considered in a corrupted region and what must be established before applying it.", a: "CT artifacts can corrupt HU values and cause incorrect material or density assignments in the TPS. A density override requires identification of the affected region, reliable material information and a validated correction procedure." },
+      { lec: 8, id: "Q427", ref: "PDF pp. 11-12 (p.8)", q: "Q427. Explain the reason for distinguishing patient-specific mean setup error from day-to-day variation when estimating a population margin.", a: "Systematic error is the persistent mean displacement for a patient. Random error is the variation between fractions. Their effects differ, so they have different weights in the classic margin formula: M = 2.5Σ + 0.7σ." },
+      { lec: 8, id: "Q429", ref: "PDF pp. 19-20 (p.8)", q: "Q429. Explain why D95%, V20Gy, HI and Paddick CI provide complementary rather than interchangeable information.", a: "D95%: dose received by at least 95% of the structure.\nV20Gy: volume receiving at least 20 Gy.\nHI = (D2% - D98%) / D50%: dose uniformity within the target.\nPaddick CI: conformity of the prescription isodose volume to the target. Each measures a different aspect of the plan." },
+      { lec: 8, id: "Q435", ref: "PDF pp. 4-7 (p.8)", q: "Q435. Explain how slice thickness, mAs and kVp each influence CT information used in radiotherapy.", a: "Slice thickness affects voxel sampling and spatial resolution. mAs influences quantum noise. kVp affects attenuation contrast and CT-number calibration. A consistent CT protocol is required." },
+      { lec: 8, id: "Q441", ref: "PDF pp. 6-7 (p.8)", q: "Q441. State the approximate HU values for air and water and explain what HU represents.", a: "Water ≈ 0 HU; air ≈ -1000 HU.\nHU = 1000(μ - μwater)/μwater. It describes relative linear attenuation at CT imaging energies, not electron density directly." },
+      { lec: 8, id: "Q448", ref: "PDF pp. 18-21 (p.8)", q: "Q448. Explain how two calculated plans may appear different because of calculation grid and dose-reporting convention rather than beam geometry.", a: "A coarse calculation grid may miss steep dose gradients or small hot spots. Dose-to-water and dose-to-medium conventions can give different reported doses. Grid size and dose-reporting convention should be matched when comparing algorithms." },
+      { lec: 8, id: "Q454", ref: "PDF pp. 14-15 (p.8)", q: "Q454. Distinguish mathematical optimization from final dose calculation and clinical plan assessment.", a: "Optimization selects beam parameters using dose objectives. Final dose calculation evaluates the resulting deliverable dose. Clinical assessment checks target coverage, OAR constraints, DVHs, spatial dose and deliverability." },
+      { lec: 8, id: "Q458", ref: "PDF pp. 9-10 (p.8)", q: "Q458. Differentiate rigid and deformable registration and state one reason why registration accuracy must be inspected.", a: "Rigid registration uses translation and rotation. Deformable registration estimates local anatomical changes. Registration must be inspected using anatomical landmarks and the target region to avoid incorrect alignment." }
+    ];
+
+    const STORAGE_KEY = "rt_mistakes_v1";
+    let soundEnabled = true;
+    let timerSeconds = 0;
+    let timerInterval = null;
+    let remainingSec = 0;
+    let sessionCards = [];
+    let currentIdx = 0;
+    let streak = 0;
+    let isChallenge = false;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+
+    function tone(freq, duration = 0.14, type = "sine", delay = 0) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + duration);
+    }
+
+    function playClick() { tone(520, 0.07, "triangle"); }
+    function playOk(strong = false) {
+      tone(587, 0.11, "triangle", 0);
+      tone(880, 0.18, "triangle", 0.08);
+      if (strong) tone(1174, 0.24, "sine", 0.16);
+    }
+    function playBad() {
+      tone(260, 0.16, "sawtooth", 0);
+      tone(195, 0.22, "sawtooth", 0.11);
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("sound-btn").textContent = soundEnabled ? "الصوت: مفعّل" : "الصوت: مكتوم";
+      if (soundEnabled) playClick();
+    }
+
+    function loadMistakes() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+      catch { return []; }
+    }
+
+    function saveMistakes(list) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      updateMistakesBadge();
+    }
+
+    function updateMistakesBadge() {
+      document.getElementById("mistakes-count").textContent = loadMistakes().length;
+    }
+
+    function navTo(id) {
+      clearInterval(timerInterval);
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById("screen-" + id).classList.add("active");
+    }
+
+    function renderLectures() {
+      const grid = document.getElementById("lectures-grid");
+      grid.innerHTML = LECTURES.map(l => `
+        <button class="lecture-tile" onclick="startSession([${l.id}], 'Lecture ${l.id}', false)">
+          <span class="num">Lecture ${l.id}</span>
+          <span class="title">${l.name}</span>
+          <span class="meta">8 أسئلة • خلط عشوائي</span>
+        </button>
+      `).join("");
+    }
+
+    function selectTimer(btn, sec) {
+      playClick();
+      timerSeconds = sec;
+      document.querySelectorAll(".timer-bar button").forEach(b => b.classList.remove("active-timer"));
+      btn.classList.add("active-timer");
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function startSession(lectureIds, title, challengeMode) {
+      playClick();
+      isChallenge = challengeMode;
+      streak = 0;
+      sessionCards = shuffle(QUESTIONS.filter(q => lectureIds.includes(q.lec)));
+      currentIdx = 0;
+      document.getElementById("app-root").classList.toggle("challenge-aura", isChallenge);
+      document.getElementById("session-title").textContent = title;
+      navTo("quiz");
+      renderCard();
+    }
+
+    function renderCard() {
+      const card = sessionCards[currentIdx];
+      if (!card) {
+        alert("أنهيت الجلسة بنجاح! يمكنك مراجعة بنك أخطائي أو العودة للرئيسية.");
+        navTo("home");
+        return;
+      }
+
+      document.getElementById("flashcard").classList.remove("flipped");
+      document.getElementById("card-counter").textContent = `${currentIdx + 1} / ${sessionCards.length}`;
+      document.getElementById("streak-badge").textContent = `سلسلة: ${streak}`;
+      document.getElementById("progress-fill").style.width = `${((currentIdx) / sessionCards.length) * 100}%`;
+      document.getElementById("front-lec").textContent = `Lecture ${card.lec}`;
+      document.getElementById("front-ref").textContent = card.ref;
+      document.getElementById("front-q").textContent = card.q;
+      document.getElementById("back-qid").textContent = card.id;
+      document.getElementById("back-a").textContent = card.a;
+
+      setupTimer();
+    }
+
+    function setupTimer() {
+      clearInterval(timerInterval);
+      const badge = document.getElementById("timer-badge");
+      badge.classList.remove("warn");
+      if (!isChallenge || timerSeconds === 0) {
+        badge.style.display = "none";
+        return;
+      }
+      remainingSec = timerSeconds;
+      badge.style.display = "inline-block";
+      updateTimerText();
+
+      timerInterval = setInterval(() => {
+        remainingSec--;
+        updateTimerText();
+        if (remainingSec <= 15) badge.classList.add("warn");
+        if (remainingSec <= 0) {
+          clearInterval(timerInterval);
+          tone(340, 0.25, "sawtooth", 0);
+        }
+      }, 1000);
+    }
+
+    function updateTimerText() {
+      const m = String(Math.floor(remainingSec / 60)).padStart(2, "0");
+      const s = String(remainingSec % 60).padStart(2, "0");
+      document.getElementById("timer-badge").textContent = `${m}:${s}`;
+    }
+
+    function flipCard() {
+      playClick();
+      document.getElementById("flashcard").classList.toggle("flipped");
+    }
+
+    function spawnConfetti(count = 28) {
+      const layer = document.getElementById("confetti-layer");
+      const colors = ["#2f4f75", "#c89d6c", "#2e7d5b", "#5c85b5", "#e0b068"];
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        const fromLeft = i % 2 === 0;
+        piece.style.left = fromLeft ? `${Math.random() * 25}%` : `${75 + Math.random() * 25}%`;
+        piece.style.background = colors[i % colors.length];
+        piece.style.setProperty("--dx", `${(fromLeft ? 1 : -1) * (60 + Math.random() * 180)}px`);
+        piece.style.setProperty("--rot", `${360 + Math.random() * 720}deg`);
+        piece.style.setProperty("--dur", `${1.1 + Math.random() * 0.8}s`);
+        layer.appendChild(piece);
+        setTimeout(() => piece.remove(), 2100);
+      }
+    }
+
+    function markAnswer(correct) {
+      const card = sessionCards[currentIdx];
+      let mistakes = loadMistakes();
+
+      if (correct) {
+        streak++;
+        const strong = isChallenge && streak % 3 === 0;
+        playOk(strong);
+        spawnConfetti(strong ? 65 : 28);
+        mistakes = mistakes.filter(m => m.id !== card.id);
+        saveMistakes(mistakes);
+      } else {
+        streak = 0;
+        playBad();
+        if (!mistakes.some(m => m.id === card.id)) {
+          mistakes.push(card);
+          saveMistakes(mistakes);
+        }
+      }
+
+      currentIdx++;
+      setTimeout(renderCard, 220);
+    }
+
+    function openMistakes() {
+      playClick();
+      const list = loadMistakes();
+      const container = document.getElementById("mistakes-list");
+      if (!list.length) {
+        container.innerHTML = `<div class="mistake-item">لا توجد أخطاء مسجلة حالياً.</div>`;
+      } else {
+        container.innerHTML = list.map(m => `
+          <div class="mistake-item">
+            <div style="font-size:0.82rem; color:var(--muted); margin-bottom:6px;">Lecture ${m.lec} • ${m.ref}</div>
+            <div class="q">${m.q}</div>
+            <div class="a">${m.a}</div>
+          </div>
+        `).join("");
+      }
+      navTo("mistakes");
+    }
+
+    function practiceMistakes() {
+      const list = loadMistakes();
+      if (!list.length) return alert("بنك الأخطاء فارغ.");
+      sessionCards = shuffle(list);
+      currentIdx = 0;
+      streak = 0;
+      isChallenge = true;
+      document.getElementById("session-title").textContent = "مراجعة بنك الأخطاء";
+      navTo("quiz");
+      renderCard();
+    }
+
+    function clearMistakes() {
+      if (!confirm("هل تريد تفريغ بنك الأخطاء بالكامل؟")) return;
+      saveMistakes([]);
+      openMistakes();
+    }
+
+    renderLectures();
+    updateMistakesBadge();
+  </script>
+</body>
+</html>
